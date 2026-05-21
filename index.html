@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ADM Guidance — Understand, Assess, Act</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --panel: #ffffff;
+    --ink: #1b2733;
+    --muted: #5d6b7a;
+    --line: #e1e6ec;
+    --brand: #1f6feb;
+    --brand-dark: #1551b8;
+    --ok: #1f9d57;
+    --ok-bg: #e7f6ee;
+    --warn: #b97a00;
+    --warn-bg: #fdf3df;
+    --high: #c23934;
+    --high-bg: #fdecea;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(16,30,54,.08), 0 6px 24px rgba(16,30,54,.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 24px 20px 80px; }
+  header.top {
+    display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  header.top h1 { font-size: 22px; margin: 0; letter-spacing: -.2px; }
+  header.top .sub { color: var(--muted); font-size: 14px; }
+
+  /* progress */
+  .steps { display: flex; gap: 6px; margin: 18px 0 22px; flex-wrap: wrap; }
+  .steps .pip {
+    flex: 1 1 0; min-width: 90px; font-size: 12px; color: var(--muted);
+    border-top: 3px solid var(--line); padding-top: 8px; cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .steps .pip .n { font-weight: 600; }
+  .steps .pip.active { color: var(--ink); border-top-color: var(--brand); }
+  .steps .pip.done { color: var(--ink); border-top-color: var(--ok); }
+  .steps .pip[aria-disabled="true"] { cursor: not-allowed; opacity: .6; }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    padding: 24px; margin-bottom: 18px;
+  }
+  .panel h2 { margin: 0 0 4px; font-size: 19px; }
+  .panel .lead { color: var(--muted); margin: 0 0 18px; font-size: 14.5px; }
+
+  label.field { display: block; font-weight: 600; font-size: 14px; margin: 0 0 6px; }
+  textarea, input[type=text] {
+    width: 100%; border: 1px solid var(--line); border-radius: 8px;
+    padding: 11px 12px; font: inherit; color: var(--ink); resize: vertical;
+    background: #fcfdfe;
+  }
+  textarea:focus, input:focus { outline: 2px solid var(--brand); border-color: var(--brand); }
+  .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+
+  /* option cards */
+  .opts { display: grid; gap: 10px; margin: 4px 0 0; }
+  .opt {
+    display: flex; gap: 12px; align-items: flex-start;
+    border: 1px solid var(--line); border-radius: 10px; padding: 13px 14px;
+    cursor: pointer; background: #fff; transition: border-color .12s, background .12s, box-shadow .12s;
+  }
+  .opt:hover { border-color: #c4cfdb; }
+  .opt input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--brand); flex: 0 0 auto; }
+  .opt.checked { border-color: var(--brand); background: #f3f8ff; box-shadow: inset 0 0 0 1px var(--brand); }
+  .opt .ot { font-weight: 600; font-size: 14.5px; }
+  .opt .od { color: var(--muted); font-size: 13px; }
+
+  /* nav */
+  .nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; }
+  button {
+    font: inherit; font-weight: 600; border-radius: 9px; padding: 11px 18px;
+    border: 1px solid transparent; cursor: pointer; transition: background .12s, opacity .12s;
+  }
+  button.primary { background: var(--brand); color: #fff; }
+  button.primary:hover { background: var(--brand-dark); }
+  button.ghost { background: #fff; color: var(--ink); border-color: var(--line); }
+  button.ghost:hover { border-color: #c4cfdb; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* verdict banner */
+  .verdict { border-radius: 10px; padding: 14px 16px; margin: 0 0 18px; font-size: 14.5px; border: 1px solid; }
+  .verdict.is-adm { background: var(--warn-bg); border-color: #f0d79a; color: #6b4a00; }
+  .verdict.not-adm { background: var(--ok-bg); border-color: #b8e3c9; color: #14502f; }
+  .verdict strong { font-weight: 700; }
+
+  /* risk badge */
+  .badge { display: inline-block; font-weight: 700; font-size: 12.5px; padding: 3px 10px; border-radius: 999px; }
+  .badge.low { background: var(--ok-bg); color: var(--ok); }
+  .badge.elevated { background: var(--warn-bg); color: var(--warn); }
+  .badge.high { background: var(--high-bg); color: var(--high); }
+
+  /* requirement items */
+  .req { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; overflow: hidden; }
+  .req-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 15px; }
+  .req-head .meta { flex: 1; }
+  .req-head .rt { font-weight: 600; font-size: 14.5px; }
+  .req-tags { margin-top: 5px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 6px; background: #eef2f7; color: var(--muted); font-weight: 600; }
+  .tag.must { background: var(--high-bg); color: var(--high); }
+  .toggle-why { background: none; border: none; color: var(--brand); font-size: 13px; font-weight: 600; padding: 4px 0; cursor: pointer; }
+  .why { display: none; padding: 0 15px 14px 51px; color: var(--muted); font-size: 13.5px; }
+  .why.open { display: block; }
+  .why ul { margin: 6px 0 0; padding-left: 18px; }
+  .done-toggle { display: flex; gap: 6px; align-items: center; flex: 0 0 auto; }
+  .done-toggle label { font-size: 12px; color: var(--muted); cursor: pointer; display: flex; align-items: center; gap: 5px; }
+  .done-toggle input { width: 16px; height: 16px; accent-color: var(--ok); cursor: pointer; }
+  .req.is-done { border-color: #b8e3c9; background: #f6fcf8; }
+  .req.is-done .rt::before { content: "✓ "; color: var(--ok); font-weight: 800; }
+
+  /* statement */
+  .statement { background: #fbfcfe; border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; }
+  .statement h3 { margin: 0 0 4px; font-size: 16px; }
+  .statement p { margin: 0 0 12px; font-size: 14px; }
+  .statement .row { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .statement .row:last-child { border-bottom: none; }
+  .statement .row .k { color: var(--muted); flex: 0 0 180px; }
+  .statement .row .v { font-weight: 600; }
+  .outstanding { margin: 10px 0 0; padding-left: 18px; }
+  .outstanding li { margin-bottom: 4px; font-size: 13.5px; }
+  .risk-callout { border-radius: 10px; padding: 14px 16px; margin: 16px 0; border: 1px solid; font-size: 14px; }
+  .risk-callout.low { background: var(--ok-bg); border-color: #b8e3c9; }
+  .risk-callout.elevated { background: var(--warn-bg); border-color: #f0d79a; }
+  .risk-callout.high { background: var(--high-bg); border-color: #f3c0bd; }
+
+  .muted-note { font-size: 12.5px; color: var(--muted); margin-top: 14px; }
+  .inline-link { color: var(--brand); text-decoration: none; font-weight: 600; }
+  .actions-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  @media print { .steps, .nav, .actions-row, .toggle-why { display: none !important; } .why { display: block !important; } body { background: #fff; } .panel { box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>ADM Guidance</h1>
+    <span class="sub">Understand it · Check if it applies to you · Know what to do</span>
+  </header>
+
+  <nav class="steps" id="steps"></nav>
+
+  <main id="view"></main>
+</div>
+
+<script>
+/* ----------------------------------------------------------------------------
+   State
+---------------------------------------------------------------------------- */
+const state = {
+  step: 0,
+  useCase: "",
+  admSignals: [],      // selected ADM characteristics
+  contexts: [],        // commonwealth-trigger contexts
+  humanRole: "",       // solely-automated | recommends | guides
+  vendor: "",          // yes | no
+  impacts: [],         // impact areas
+  done: {}             // requirement id -> bool
+};
+
+const STEP_TITLES = ["Use case", "Is it ADM?", "Who's affected", "What to do", "Risk statement"];
+
+/* ----------------------------------------------------------------------------
+   Data
+---------------------------------------------------------------------------- */
+const ADM_SIGNALS = [
+  { id: "ai", t: "AI / machine learning model", d: "Generative AI, copilots, predictive or ML models." },
+  { id: "rules", t: "Rules engine or workflow automation", d: "Coded rules, eligibility logic, automated routing." },
+  { id: "score", t: "Risk scoring or assessment", d: "Produces a score, rating, ranking or assessment." },
+  { id: "recommend", t: "Recommendation / decision support", d: "Suggests an outcome a person then acts on." },
+  { id: "triage", t: "Customer triage or chatbot", d: "Directs, screens or responds to people automatically." },
+  { id: "none", t: "None of these — fully manual", d: "A person decides with no computerised assistance." }
+];
+
+const CONTEXTS = [
+  { id: "contractor", t: "We act as a Commonwealth contractor" },
+  { id: "funded", t: "This runs a Commonwealth-funded or -managed program" },
+  { id: "sharing", t: "We share personal data with a Commonwealth agency" },
+  { id: "soc", t: "We are a state-owned corporation covered by federal privacy law" },
+  { id: "sector", t: "We operate in a federally regulated sector (some health, finance, education)" },
+  { id: "none", t: "None of these apply" }
+];
+
+const IMPACTS = [
+  { id: "rights", t: "Legal rights or interests" },
+  { id: "eligibility", t: "Eligibility for a service or benefit" },
+  { id: "vulnerable", t: "Vulnerable individuals" },
+  { id: "safety", t: "Safety" },
+  { id: "housing", t: "Housing" },
+  { id: "employment", t: "Employment or recruitment" },
+  { id: "financial", t: "Financial outcomes" },
+  { id: "access", t: "Access to government services" },
+  { id: "none", t: "Low stakes — none of the above" }
+];
+
+// Requirements. `tiers` = lowest risk level at which this becomes a MUST.
+// vendorOnly items only appear when a vendor is involved.
+const REQUIREMENTS = [
+  {
+    id: "human", t: "Maintain human accountability & oversight",
+    must: "elevated",
+    why: ["A person remains accountable for the decision even when automation is used.",
+          "For high-impact decisions, a human must be able to review, override, escalate and detect errors — not just rubber-stamp the output."]
+  },
+  {
+    id: "transparency", t: "Be transparent that ADM is used",
+    must: "low",
+    why: ["People should know when ADM is involved, what the system does, what data influenced the outcome, whether a human reviewed it, and how to seek review.",
+          "Transparency of AI-assisted decisions is an emerging minimum standard and aligns with the Commonwealth ADM reforms (expected Dec 2026)."]
+  },
+  {
+    id: "privacy", t: "Assess privacy & legal impacts early",
+    must: "low",
+    why: ["Run a Privacy Impact Assessment (PIA) plus legal, security, data-governance, procurement and fairness review before go-live.",
+          "NSW agencies are bound by the PPIP Act and HRIP Act. Identify what personal information is used, whether the use is lawful, and what harms could result."]
+  },
+  {
+    id: "records", t: "Keep records & make decisions auditable",
+    must: "elevated",
+    why: ["Retain decision logic, input datasets, rules/thresholds, model versions, human-review actions and audit logs.",
+          "This supports appeals, investigations, assurance reviews and administrative-law scrutiny."]
+  },
+  {
+    id: "explain", t: "Ensure explainability",
+    must: "elevated",
+    why: ["Staff and affected people should be able to answer: Why was this decision made? What influenced it? Was AI involved? Was a human involved? How can it be challenged?"]
+  },
+  {
+    id: "governance", t: "Establish governance & ownership",
+    must: "low",
+    why: ["Integrate ADM into existing risk, privacy, legal, cyber, procurement and records governance.",
+          "Define clear ownership and escalation pathways."]
+  },
+  {
+    id: "monitor", t: "Monitor continuously",
+    must: "elevated",
+    why: ["Watch for accuracy issues, bias, model drift, false positives/negatives, complaints and unexpected behaviour.",
+          "Maintain escalation pathways, complaint handling and a process to suspend an unsafe system."]
+  },
+  {
+    id: "train", t: "Train staff",
+    must: "elevated",
+    why: ["Staff should understand system limitations, appropriate use, escalation responsibilities, bias risks, and privacy/legal obligations."]
+  },
+  {
+    id: "vendor", t: "Govern vendors & third parties", vendorOnly: true,
+    must: "low",
+    why: ["Require transparency, explainability, audit support, access to relevant records, clear accountability and human-oversight capability in contracts.",
+          "You remain accountable for decisions made using a vendor's product."]
+  }
+];
+
+const TIER_RANK = { low: 0, elevated: 1, high: 2 };
+
+/* ----------------------------------------------------------------------------
+   Derived logic
+---------------------------------------------------------------------------- */
+function isADM() {
+  return state.admSignals.length > 0 && !state.admSignals.includes("none");
+}
+function commonwealthApplies() {
+  return state.contexts.some(c => c !== "none") && state.contexts.length > 0;
+}
+function impactCount() {
+  return state.impacts.filter(i => i !== "none").length;
+}
+function riskLevel() {
+  const n = impactCount();
+  const solely = state.humanRole === "solely";
+  if (n === 0 && !solely) return "low";
+  if (n >= 3 || solely || state.impacts.includes("vulnerable") || state.impacts.includes("safety") || state.impacts.includes("rights")) return "high";
+  return "elevated";
+}
+function applicableRequirements() {
+  const rl = riskLevel();
+  return REQUIREMENTS.filter(r => {
+    if (r.vendorOnly && state.vendor !== "yes") return false;
+    return true;
+  }).map(r => ({ ...r, required: TIER_RANK[r.must] <= TIER_RANK[rl] }));
+}
+
+/* ----------------------------------------------------------------------------
+   Render helpers
+---------------------------------------------------------------------------- */
+const view = document.getElementById("view");
+const stepsEl = document.getElementById("steps");
+
+function renderSteps() {
+  stepsEl.innerHTML = "";
+  STEP_TITLES.forEach((t, i) => {
+    const pip = document.createElement("div");
+    const cls = ["pip"];
+    if (i === state.step) cls.push("active");
+    else if (i < state.step) cls.push("done");
+    pip.className = cls.join(" ");
+    pip.innerHTML = `<div class="n">Step ${i + 1}</div>${t}`;
+    if (i <= state.step) pip.onclick = () => goto(i);
+    else pip.setAttribute("aria-disabled", "true");
+    stepsEl.appendChild(pip);
+  });
+}
+
+function optionGroup(items, selected, multi, onChange) {
+  const wrap = document.createElement("div");
+  wrap.className = "opts";
+  items.forEach(it => {
+    const checked = selected.includes(it.id);
+    const el = document.createElement("label");
+    el.className = "opt" + (checked ? " checked" : "");
+    el.innerHTML = `
+      <input type="${multi ? "checkbox" : "radio"}" ${checked ? "checked" : ""} />
+      <div><div class="ot">${it.t}</div>${it.d ? `<div class="od">${it.d}</div>` : ""}</div>`;
+    el.querySelector("input").onchange = () => onChange(it.id);
+    wrap.appendChild(el);
+  });
+  return wrap;
+}
+
+// Multi-select with mutually-exclusive "none" handling
+function toggleMulti(arr, id, noneId) {
+  const i = arr.indexOf(id);
+  if (i >= 0) { arr.splice(i, 1); return; }
+  if (id === noneId) { arr.length = 0; arr.push(id); return; }
+  const ni = arr.indexOf(noneId);
+  if (ni >= 0) arr.splice(ni, 1);
+  arr.push(id);
+}
+
+function nav(backLabel, nextLabel, canNext, onNext) {
+  const wrap = document.createElement("div");
+  wrap.className = "nav";
+  const back = document.createElement("button");
+  back.className = "ghost";
+  back.textContent = backLabel || "Back";
+  back.disabled = state.step === 0;
+  back.onclick = () => goto(state.step - 1);
+  const next = document.createElement("button");
+  next.className = "primary";
+  next.textContent = nextLabel || "Continue";
+  next.disabled = !canNext;
+  next.onclick = onNext;
+  wrap.append(back, next);
+  return wrap;
+}
+
+function panel(title, lead) {
+  const p = document.createElement("div");
+  p.className = "panel";
+  p.innerHTML = `<h2>${title}</h2>${lead ? `<p class="lead">${lead}</p>` : ""}`;
+  return p;
+}
+
+/* ----------------------------------------------------------------------------
+   Steps
+---------------------------------------------------------------------------- */
+function stepUseCase() {
+  const p = panel("Describe your use case",
+    "In a sentence or two, what are you building, buying or using? Plain language is fine.");
+  const ta = document.createElement("textarea");
+  ta.rows = 3;
+  ta.placeholder = "e.g. A tool that scores grant applications and recommends which to fund.";
+  ta.value = state.useCase;
+  ta.oninput = e => { state.useCase = e.target.value; };
+  const lbl = document.createElement("label");
+  lbl.className = "field";
+  lbl.textContent = "Your use case";
+  p.append(lbl, ta);
+
+  const hint = document.createElement("p");
+  hint.className = "hint";
+  hint.textContent = "This stays in your browser. Nothing is sent anywhere.";
+  p.append(hint);
+
+  p.append(nav("Back", "Continue", true, () => goto(1)));
+  view.append(p);
+}
+
+function stepIsADM() {
+  const p = panel("Is your use case automated decision-making?",
+    "Tick anything a computerised system does in your process. ADM means a system makes, recommends, scores or guides part of a decision.");
+
+  p.append(optionGroup(ADM_SIGNALS, state.admSignals, true, id => {
+    toggleMulti(state.admSignals, id, "none");
+    render();
+  }));
+
+  // adaptive verdict + human role question, only once they've answered
+  if (state.admSignals.length) {
+    const v = document.createElement("div");
+    if (isADM()) {
+      v.className = "verdict is-adm";
+      v.innerHTML = `<strong>Yes — this is ADM (or ADM-assisted).</strong> The guidance and checklist apply to you. How does it sit with human decision-making?`;
+      p.append(v);
+
+      const roleLbl = document.createElement("label");
+      roleLbl.className = "field";
+      roleLbl.style.marginTop = "14px";
+      roleLbl.textContent = "What is the human's role?";
+      p.append(roleLbl);
+      p.append(optionGroup([
+        { id: "solely", t: "Solely automated", d: "The system decides; no meaningful human review." },
+        { id: "recommends", t: "Recommends to a human", d: "A person reviews and makes the final call." },
+        { id: "guides", t: "Guides or supports a human", d: "Provides info/scores; a person decides freely." }
+      ], state.humanRole ? [state.humanRole] : [], false, id => { state.humanRole = id; render(); }));
+
+      const vLbl = document.createElement("label");
+      vLbl.className = "field";
+      vLbl.style.marginTop = "14px";
+      vLbl.textContent = "Is a vendor or third party involved?";
+      p.append(vLbl);
+      p.append(optionGroup([
+        { id: "yes", t: "Yes", d: "A supplier provides the model, tool or platform." },
+        { id: "no", t: "No", d: "Built and run entirely in-house." }
+      ], state.vendor ? [state.vendor] : [], false, id => { state.vendor = id; render(); }));
+    } else {
+      v.className = "verdict not-adm";
+      v.innerHTML = `<strong>This doesn't look like ADM.</strong> A fully manual decision isn't automated decision-making. If a system later starts scoring, recommending or automating any step, come back and re-check.`;
+      p.append(v);
+    }
+  }
+
+  const ready = state.admSignals.length > 0 && (!isADM() || (state.humanRole && state.vendor));
+  p.append(nav("Back", isADM() ? "Continue" : "See summary", ready, () => goto(isADM() ? 2 : 4)));
+  view.append(p);
+}
+
+function stepImpact() {
+  const p = panel("Who or what could this affect?",
+    "Risk is based on impact. Tick everything the decision could materially affect — controls scale with potential harm.");
+
+  // Commonwealth context (collapsible-style, shown inline because relevant)
+  const ctxLbl = document.createElement("label");
+  ctxLbl.className = "field";
+  ctxLbl.textContent = "Does any Commonwealth connection apply?";
+  p.append(ctxLbl);
+  const ctxHint = document.createElement("p");
+  ctxHint.className = "hint";
+  ctxHint.style.margin = "0 0 8px";
+  ctxHint.textContent = "NSW agencies are mainly under the PPIP & HRIP Acts. Commonwealth ADM obligations can still reach you in these cases.";
+  p.append(ctxHint);
+  p.append(optionGroup(CONTEXTS, state.contexts, true, id => {
+    toggleMulti(state.contexts, id, "none");
+    render();
+  }));
+
+  const impLbl = document.createElement("label");
+  impLbl.className = "field";
+  impLbl.style.marginTop = "18px";
+  impLbl.textContent = "Impact areas";
+  p.append(impLbl);
+  p.append(optionGroup(IMPACTS, state.impacts, true, id => {
+    toggleMulti(state.impacts, id, "none");
+    render();
+  }));
+
+  if (state.impacts.length) {
+    const rl = riskLevel();
+    const v = document.createElement("div");
+    v.className = "verdict " + (rl === "high" ? "is-adm" : "not-adm");
+    v.innerHTML = `Based on your answers, this is <span class="badge ${rl}">${rl.toUpperCase()} RISK</span> — the checklist adapts to match.`;
+    p.append(v);
+  }
+
+  p.append(nav("Back", "See what to do", state.impacts.length > 0, () => goto(3)));
+  view.append(p);
+}
+
+function stepRequirements() {
+  const rl = riskLevel();
+  const p = panel("What you need to do",
+    `Tailored to a <span class="badge ${rl}">${rl.toUpperCase()} RISK</span> use case. Items marked <span class="tag must">MUST</span> are expected at this risk level. Open “Why?” for the reason, and tick what you've already done.`);
+
+  const reqs = applicableRequirements();
+  // sort: required first
+  reqs.sort((a, b) => (b.required - a.required));
+  reqs.forEach(r => {
+    const done = !!state.done[r.id];
+    const el = document.createElement("div");
+    el.className = "req" + (done ? " is-done" : "");
+    el.innerHTML = `
+      <div class="req-head">
+        <div class="meta">
+          <div class="rt">${r.t}</div>
+          <div class="req-tags">
+            ${r.required ? `<span class="tag must">MUST at this risk level</span>` : `<span class="tag">Recommended</span>`}
+            ${r.vendorOnly ? `<span class="tag">Vendor</span>` : ""}
+          </div>
+          <button class="toggle-why">Why?</button>
+        </div>
+        <div class="done-toggle">
+          <label><input type="checkbox" ${done ? "checked" : ""}/> Done</label>
+        </div>
+      </div>
+      <div class="why"><ul>${r.why.map(w => `<li>${w}</li>`).join("")}</ul></div>`;
+    el.querySelector(".toggle-why").onclick = () => {
+      el.querySelector(".why").classList.toggle("open");
+    };
+    el.querySelector(".done-toggle input").onchange = e => {
+      state.done[r.id] = e.target.checked;
+      render();
+    };
+    p.append(el);
+  });
+
+  p.append(nav("Back", "Generate risk statement", true, () => goto(4)));
+  view.append(p);
+}
+
+function stepStatement() {
+  if (!isADM()) return stepNotAdmSummary();
+
+  const rl = riskLevel();
+  const reqs = applicableRequirements();
+  const required = reqs.filter(r => r.required);
+  const outstanding = required.filter(r => !state.done[r.id]);
+  const completed = required.length - outstanding.length;
+
+  // residual risk: starts at risk level, worsens with outstanding musts
+  let residual = rl;
+  if (outstanding.length === 0) {
+    residual = rl === "high" ? "elevated" : (rl === "elevated" ? "low" : "low");
+  } else if (outstanding.length >= Math.ceil(required.length / 2) && rl !== "low") {
+    residual = "high";
+  }
+
+  const p = panel("Statement of risk", "A plain-language summary based on your decisions. Print or copy it into your assessment record.");
+
+  const s = document.createElement("div");
+  s.className = "statement";
+
+  const frameworks = [];
+  frameworks.push("NSW PPIP Act & HRIP Act");
+  if (commonwealthApplies()) frameworks.push("Commonwealth Privacy Act ADM transparency (likely applies via your connections)");
+  else frameworks.push("Commonwealth ADM reforms (not directly binding — emerging benchmark)");
+  frameworks.push("NSW AI Assessment Framework (AIAF) & IPC NSW ADM guidance");
+
+  const roleText = { solely: "solely automated (no meaningful human review)", recommends: "recommends to a human reviewer", guides: "guides/supports a human decision-maker" }[state.humanRole] || "—";
+
+  s.innerHTML = `
+    <h3>Summary</h3>
+    ${state.useCase ? `<p>“${escapeHtml(state.useCase)}”</p>` : ""}
+    <div class="row"><div class="k">Automated decision-making?</div><div class="v">Yes</div></div>
+    <div class="row"><div class="k">Human role</div><div class="v">${roleText}</div></div>
+    <div class="row"><div class="k">Vendor involved</div><div class="v">${state.vendor === "yes" ? "Yes — accountability stays with you" : "No"}</div></div>
+    <div class="row"><div class="k">Inherent risk</div><div class="v"><span class="badge ${rl}">${rl.toUpperCase()}</span></div></div>
+    <div class="row"><div class="k">Required controls met</div><div class="v">${completed} of ${required.length}</div></div>
+    <div class="row"><div class="k">Residual risk</div><div class="v"><span class="badge ${residual}">${residual.toUpperCase()}</span></div></div>
+  `;
+  p.append(s);
+
+  const callout = document.createElement("div");
+  callout.className = "risk-callout " + residual;
+  if (state.humanRole === "solely" && rl === "high") {
+    callout.innerHTML = `<strong>Highest scrutiny.</strong> A solely-automated, high-impact decision carries significant legal, privacy and public-trust risk. Meaningful human oversight before the decision takes effect is strongly expected.`;
+  } else if (outstanding.length === 0) {
+    callout.innerHTML = `<strong>Well-managed.</strong> All required controls for this risk level are marked complete. Maintain monitoring, records and review so the position holds over time.`;
+  } else {
+    callout.innerHTML = `<strong>${outstanding.length} required control${outstanding.length > 1 ? "s" : ""} outstanding.</strong> Until addressed, this use case carries elevated exposure to incorrect decisions, privacy breaches, lack of transparency, and challenges under administrative law.`;
+  }
+  p.append(callout);
+
+  if (outstanding.length) {
+    const h = document.createElement("p");
+    h.style.fontWeight = "600";
+    h.style.margin = "4px 0 0";
+    h.textContent = "Outstanding required actions:";
+    p.append(h);
+    const ul = document.createElement("ul");
+    ul.className = "outstanding";
+    outstanding.forEach(r => {
+      const li = document.createElement("li");
+      li.textContent = r.t;
+      ul.append(li);
+    });
+    p.append(ul);
+  }
+
+  const fwH = document.createElement("p");
+  fwH.style.fontWeight = "600";
+  fwH.style.margin = "16px 0 0";
+  fwH.textContent = "Frameworks that apply:";
+  p.append(fwH);
+  const fwUl = document.createElement("ul");
+  fwUl.className = "outstanding";
+  frameworks.forEach(f => { const li = document.createElement("li"); li.textContent = f; fwUl.append(li); });
+  p.append(fwUl);
+
+  const note = document.createElement("p");
+  note.className = "muted-note";
+  note.innerHTML = "Guidance only — not legal advice. Confirm obligations with your privacy, legal and risk teams. Sources: IPC NSW ADM guidance, IPC NSW AI PIA guide, NSW AI Assessment Framework.";
+  p.append(note);
+
+  const actions = document.createElement("div");
+  actions.className = "actions-row";
+  const printBtn = document.createElement("button");
+  printBtn.className = "ghost";
+  printBtn.textContent = "Print / save as PDF";
+  printBtn.onclick = () => window.print();
+  const copyBtn = document.createElement("button");
+  copyBtn.className = "ghost";
+  copyBtn.textContent = "Copy statement";
+  copyBtn.onclick = () => copyStatement(s, callout, outstanding, frameworks);
+  const restart = document.createElement("button");
+  restart.className = "ghost";
+  restart.textContent = "Start over";
+  restart.onclick = resetAll;
+  actions.append(printBtn, copyBtn, restart);
+  p.append(actions);
+
+  p.append(nav("Back", "Review checklist", true, () => goto(3)));
+  view.append(p);
+}
+
+function stepNotAdmSummary() {
+  const p = panel("Summary", "Based on your answers.");
+  const v = document.createElement("div");
+  v.className = "verdict not-adm";
+  v.innerHTML = `<strong>Your use case is not automated decision-making.</strong> The ADM-specific obligations don't apply right now. General privacy duties under the NSW PPIP & HRIP Acts still apply to any personal information you handle.`;
+  p.append(v);
+  if (state.useCase) {
+    const q = document.createElement("p");
+    q.style.color = "var(--muted)";
+    q.innerHTML = `Your use case: “${escapeHtml(state.useCase)}”`;
+    p.append(q);
+  }
+  const note = document.createElement("p");
+  note.className = "muted-note";
+  note.textContent = "If a system later starts to score, recommend, automate or guide any part of a decision, re-run this tool.";
+  p.append(note);
+  const actions = document.createElement("div");
+  actions.className = "actions-row";
+  const restart = document.createElement("button");
+  restart.className = "ghost";
+  restart.textContent = "Start over";
+  restart.onclick = resetAll;
+  actions.append(restart);
+  p.append(actions);
+  p.append(nav("Back", "—", false, () => {}));
+  view.append(p);
+}
+
+/* ----------------------------------------------------------------------------
+   Utilities
+---------------------------------------------------------------------------- */
+function escapeHtml(str) {
+  return str.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function copyStatement(s, callout, outstanding, frameworks) {
+  const lines = [];
+  lines.push("ADM STATEMENT OF RISK");
+  if (state.useCase) lines.push("Use case: " + state.useCase);
+  s.querySelectorAll(".row").forEach(r => {
+    lines.push(r.querySelector(".k").textContent + ": " + r.querySelector(".v").textContent);
+  });
+  lines.push("");
+  lines.push(callout.textContent.trim());
+  if (outstanding.length) {
+    lines.push("");
+    lines.push("Outstanding required actions:");
+    outstanding.forEach(r => lines.push(" - " + r.t));
+  }
+  lines.push("");
+  lines.push("Frameworks: " + frameworks.join("; "));
+  lines.push("");
+  lines.push("Guidance only — not legal advice.");
+  const text = lines.join("\n");
+  navigator.clipboard?.writeText(text).then(
+    () => flash("Copied to clipboard"),
+    () => flash("Copy failed — select and copy manually")
+  );
+}
+
+function flash(msg) {
+  const f = document.createElement("div");
+  f.textContent = msg;
+  f.style.cssText = "position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#1b2733;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;z-index:50;box-shadow:var(--shadow)";
+  document.body.append(f);
+  setTimeout(() => f.remove(), 1800);
+}
+
+function resetAll() {
+  Object.assign(state, { step: 0, useCase: "", admSignals: [], contexts: [], humanRole: "", vendor: "", impacts: [], done: {} });
+  render();
+}
+
+function goto(i) {
+  state.step = i;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function render() {
+  renderSteps();
+  view.innerHTML = "";
+  switch (state.step) {
+    case 0: stepUseCase(); break;
+    case 1: stepIsADM(); break;
+    case 2: stepImpact(); break;
+    case 3: stepRequirements(); break;
+    case 4: stepStatement(); break;
+  }
+}
+
+render();
+</script>
+</body>
+</html>
